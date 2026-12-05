@@ -348,6 +348,7 @@
 "plus_footer_backup" = "Les réglages sont copiés dans le trousseau de l'iPad et reviennent après une réinstallation signée avec le même compte.";
 "plus_footer_build" = "Version %@";
 "plus_footer_player" = "La qualité choisie et le volume sont rétablis à la prochaine ouverture de la même chaîne. Pleine largeur : la recherche, les pages de chaîne et écrans similaires occupent tout l'écran au lieu d'une colonne au centre (écrans ouverts après le changement).";
+"plus_footer_player_phone" = "La qualité choisie et le volume sont rétablis à la prochaine ouverture de la même chaîne.";
 "plus_section_accounts" = "Comptes";
 "plus_section_autoclaim" = "Auto-claim";
 "plus_section_backup" = "Sauvegarde";

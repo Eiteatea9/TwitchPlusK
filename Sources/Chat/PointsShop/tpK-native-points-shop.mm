@@ -48,6 +48,20 @@ static const char *pointsShopAdapter = R"TPKPOINTS(
   const listeners = new Set();
   let config = JSON.parse(__TPKPointsShopSettings());
   const SCALE = 0.6;
+  function balanceBadge(props) {
+    const value = Number(props && props.pointsBalance);
+    if (!props || props.pointsBalance == null || !isFinite(value) || !RN.Text) return null;
+    let text;
+    try { text = value.toLocaleString(); } catch (e) { text = String(value); }
+    const icon = props.pointsImageURL && RN.Image ? React.createElement(RN.Image, {
+      source: {uri: String(props.pointsImageURL)}, style: {width: 16, height: 16, marginRight: 5}}) : null;
+    return React.createElement(RN.View, {pointerEvents: 'none', testID: 'tpk-points-shop-balance',
+        accessible: true, accessibilityLabel: text + (props.pointsName ? ' ' + props.pointsName : ''),
+        style: {position: 'absolute', top: 6, right: 52, height: 26, paddingHorizontal: 10, borderRadius: 13,
+                flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(145,71,255,0.92)'}},
+      icon, React.createElement(RN.Text, {numberOfLines: 1, allowFontScaling: false,
+        style: {color: '#ffffff', fontSize: 14, fontWeight: '700'}}, text));
+  }
   function Tray(props) {
     const [, refresh] = React.useReducer(value => value + 1, 0);
     React.useEffect(() => { listeners.add(refresh); return () => listeners.delete(refresh); }, []);
@@ -66,8 +80,10 @@ static const char *pointsShopAdapter = R"TPKPOINTS(
       // over the chat (to about half the screen) so more rows of rewards fit.
       const width = Math.round(dims.width * config.chatFraction);
       const height = box ? Math.max(box.h, Math.round(dims.height * config.heightFraction)) : 0;
+      // Twitch shows the points balance on the chat box's points button while this tray is open, but
+      // this taller tray covers the chat box, so the balance is shown in the tray's header instead.
       const inner = box ? React.createElement(RN.View, {style: {
-          position: 'absolute', right: 0, bottom: 0, width: width, height: height}}, tray) : null;
+          position: 'absolute', right: 0, bottom: 0, width: width, height: height}}, tray, balanceBadge(props)) : null;
       return React.createElement(RN.View, {testID: 'tpk-points-shop-chat-width', onLayout: onLayout,
         style: {flex: 1, alignSelf: 'stretch'}}, inner);
     }

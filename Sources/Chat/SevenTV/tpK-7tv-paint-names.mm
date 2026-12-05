@@ -335,19 +335,24 @@ static const char *paintNamesAdapter = R"TPKPAINT(
       return () => mounted.delete(entry);
     }, [login]);
     const rendered = original(props);
-    const found = json ? paintFor(login) : null;
-    if (!found) return rendered;
-    const base = parseColour(found.p.b) || parseColour(props && props.color) || [255, 255, 255];
-    const noGlow = !!found.ng;
-    if (svgReady && found.raw && globalThis.__TPKPaintMode !== 'letters') {
-      const raw = noGlow ? Object.assign({}, found.raw, {shadows: []}) : found.raw;
-      const baseHex = typeof raw.color === 'number' && (raw.color & 255) ? hexOf(raw.color) : rgbToHex(base);
-      try {
-        const drawn = applySvg(rendered, raw, baseHex);
-        if (drawn) return drawn;
-      } catch (e) {}
+    // Anything unexpected in a paint keeps Twitch's own name instead of breaking the chat line.
+    try {
+      const found = json ? paintFor(login) : null;
+      if (!found) return rendered;
+      const base = parseColour(found.p.b) || parseColour(props && props.color) || [255, 255, 255];
+      const noGlow = !!found.ng;
+      if (svgReady && found.raw && globalThis.__TPKPaintMode !== 'letters') {
+        const raw = noGlow ? Object.assign({}, found.raw, {shadows: []}) : found.raw;
+        const baseHex = typeof raw.color === 'number' && (raw.color & 255) ? hexOf(raw.color) : rgbToHex(base);
+        try {
+          const drawn = applySvg(rendered, raw, baseHex);
+          if (drawn) return drawn;
+        } catch (e) {}
+      }
+      return apply(rendered, found.p, noGlow ? null : found.sh, base);
+    } catch (e) {
+      return rendered;
     }
-    return apply(rendered, found.p, noGlow ? null : found.sh, base);
   };
   Object.defineProperty(globalThis, '__TPKPaintNames', {value: {
     refresh() { mounted.forEach(entry => entry.check()); return true; }
@@ -522,12 +527,12 @@ static void TPKAttachPicture(UIView *view, NSString *url, CGRect box) {
             static NSUInteger logged;
             if (logged++ < 5)
                 [manager log:@"[Chat] 🎨 7TV picture paint playing: %lu frame(s), %.1fs loop, %lu KB", (unsigned long)decoded.frames.count, decoded.duration, (unsigned long)(decoded.bytes / 1024)];
-            for (UIView *view in views) {
-                NSString *identifier = view.accessibilityIdentifier;
+            for (UIView *waitingView in views) {
+                NSString *identifier = waitingView.accessibilityIdentifier;
                 NSArray<NSString *> *parts = [identifier componentsSeparatedByString:@"|"];
                 if (parts.count < 9 || ![parts[7] isEqualToString:url]) continue;   // view reused for someone else
-                NSValue *box = objc_getAssociatedObject(view, &tpkBoxKey);
-                if (box) TPKShowPicture(view, decoded, box.CGRectValue);
+                NSValue *savedBox = objc_getAssociatedObject(waitingView, &tpkBoxKey);
+                if (savedBox) TPKShowPicture(waitingView, decoded, savedBox.CGRectValue);
             }
         });
     }] resume];

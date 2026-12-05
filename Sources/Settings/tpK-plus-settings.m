@@ -2,6 +2,7 @@
 #import "System/tpK-system-channel-player-memory.h"
 #import "Core/tpK-self-tests.h"
 #import "Settings/tpK-plus-settings.h"
+#import "Core/tpK-json.h"
 #import "Chat/SevenTV/tpK-7tv-native.h"
 #import "Picker/tpK-emote-autocomplete.h"
 #import "Chat/PointsShop/tpK-native-points-shop.h"
@@ -213,7 +214,7 @@ static NSString *tpk_healthAge(NSDate *date) {
     switch (section) {
         case TPKPlusSectionAccounts: return (NSInteger)[self tpk_accountRowCount] + 1;
         case TPKPlusSectionChat: return UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad ? 4 : 3;
-        case TPKPlusSectionPlayer: return 2;
+        case TPKPlusSectionPlayer: return UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad ? 2 : 1;
         case TPKPlusSectionAutoClaim: return 2;
         case TPKPlusSectionBackup: return 1;
         case TPKPlusSectionHealth: return 1;
@@ -232,7 +233,8 @@ static NSString *tpk_healthAge(NSDate *date) {
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     switch (section) {
         case TPKPlusSectionAccounts: return L(@"plus_footer_accounts");
-        case TPKPlusSectionPlayer: return L(@"plus_footer_player");
+        case TPKPlusSectionPlayer:
+            return L(UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad ? @"plus_footer_player" : @"plus_footer_player_phone");
         case TPKPlusSectionAutoClaim: return L(@"plus_footer_autoclaim");
         case TPKPlusSectionBackup: return L(@"plus_footer_backup");
         case TPKPlusSectionHealth: return [NSString stringWithFormat:L(@"plus_footer_build"), @TPK_BUILD_VERSION];
@@ -366,9 +368,10 @@ static UITableViewCell *tpk_accountRow(NSString *title, NSString *subtitle, UIIm
         return cell;
     }
     BOOL current = [account[@"current"] boolValue];
-    NSString *saved = [NSDateFormatter localizedStringFromDate:account[@"savedAt"]
-                                                     dateStyle:NSDateFormatterShortStyle
-                                                     timeStyle:NSDateFormatterNoStyle];
+    NSDate *savedAt = TPKJSONAs(account[@"savedAt"], NSDate.class);
+    NSString *saved = savedAt ? [NSDateFormatter localizedStringFromDate:savedAt
+                                                               dateStyle:NSDateFormatterShortStyle
+                                                               timeStyle:NSDateFormatterNoStyle] : @"";
     BOOL notify = [account[@"notify"] boolValue];
     NSString *subtitle = current ? L(@"accounts_current")
         : [NSString stringWithFormat:@"%@ · %@", [NSString stringWithFormat:L(@"accounts_saved_format"), saved],
@@ -417,12 +420,18 @@ static UITableViewCell *tpk_accountRow(NSString *title, NSString *subtitle, UIIm
     [alert addAction:[UIAlertAction actionWithTitle:L(@"common_cancel") style:UIAlertActionStyleCancel handler:nil]];
     [alert addAction:[UIAlertAction actionWithTitle:button style:UIAlertActionStyleDefault
                                             handler:^(__unused UIAlertAction *a) {
-        NSString *reason = nil;
-        if (action(&reason)) {
-            TPKAccountsCloseTwitch();
-        } else if (![reason isEqualToString:@"already"]) {
-            [weakSelf tpk_showAccountError:reason];
-        }
+        // The switch checks the saved login with Twitch first: off the main thread, so the app never freezes.
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            NSString *reason = nil;
+            BOOL done = action(&reason);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (done) {
+                    TPKAccountsCloseTwitch();
+                } else if (![reason isEqualToString:@"already"]) {
+                    [weakSelf tpk_showAccountError:reason];
+                }
+            });
+        });
     }]];
     [self.tpk_presenter presentViewController:alert animated:YES completion:nil];
 }

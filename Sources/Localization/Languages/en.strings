@@ -348,6 +348,7 @@
 "plus_footer_backup" = "Settings are copied to the iPad keychain and come back after a reinstall signed with the same account.";
 "plus_footer_build" = "Version %@";
 "plus_footer_player" = "The quality you pick and the volume come back the next time you open the same channel. Full width: search, channel pages and similar screens fill the screen instead of a column in the middle (screens opened after the change).";
+"plus_footer_player_phone" = "The quality you pick and the volume come back the next time you open the same channel.";
 "plus_section_accounts" = "Accounts";
 "plus_section_autoclaim" = "Auto-claim";
 "plus_section_backup" = "Backup";

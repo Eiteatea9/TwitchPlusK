@@ -924,11 +924,16 @@ NSData *TPKSevenTVNativeTransformGQL(NSData *data, NSURLRequest *request) {
             NSMutableArray *list = TPKJSONAs(user[@"broadcastBadges"], NSMutableArray.class);
             if (![list isKindOfClass:NSMutableArray.class]) { list = [NSMutableArray array]; user[@"broadcastBadges"] = list; }
             for (NSString *badgeID in badges) {
-                NSDictionary *info = badges[badgeID];
+                NSDictionary *info = TPKJSONAs(badges[badgeID], NSDictionary.class);
+                NSString *one = TPKJSONAs(info[@"1x"], NSString.class);
+                if (!one.length) continue;   // a damaged saved entry: skip it rather than crash
+                NSString *two = TPKJSONAs(info[@"2x"], NSString.class) ?: one;
+                NSString *four = TPKJSONAs(info[@"4x"], NSString.class) ?: two;
                 [list addObject:@{@"__typename": @"Badge",
                                   @"id": [NSString stringWithFormat:@"%@;%@", kBadgeSet, badgeID],
-                                  @"setID": kBadgeSet, @"version": badgeID, @"title": info[@"title"] ?: @"7TV",
-                                  @"image1x": info[@"1x"], @"image2x": info[@"2x"], @"image4x": info[@"4x"]}];
+                                  @"setID": kBadgeSet, @"version": badgeID,
+                                  @"title": TPKJSONAs(info[@"title"], NSString.class) ?: @"7TV",
+                                  @"image1x": one, @"image2x": two, @"image4x": four}];
             }
             changed = YES;
         }
